@@ -10,20 +10,30 @@ FLASK_PASSWORD = 'admin'
 
 # ------------------ IP Addresses ------------------
 
-IP_UR10e = "192.168.1.3"      # URSim on Snak's Laptop
+IP_UR10e = "10.0.0.186"      # URSim on Snak's Laptop
 
-IP_BRIDGE = "192.168.1.225"
-IP_MWARE = "192.168.1.225"
-IP_OPCUA = "192.168.1.225"
+IP_BRIDGE = "10.0.0.24"
+IP_MWARE = "10.0.0.24"
+IP_OPCUA = "10.0.0.24"
 
-IP_FLASK_LOCAL = "192.168.1.225"
-IP_FLASK_CLOUD = "51.120.242.4"
+IP_FLASK_LOCAL = "10.0.0.24"
+# IP_FLASK_CLOUD = "51.120.242.4"
+
+
+#IP_UR10e = "192.168.1.238"      # URSim on Snak's Laptop
+
+#IP_BRIDGE = "192.168.1.161"
+#IP_MWARE = "192.168.1.161"
+#IP_OPCUA = "192.168.1.161"
+
+#IP_FLASK_LOCAL = "192.168.1.161"
+#IP_FLASK_CLOUD = "51.120.242.4"
 
 # ------------------ Ports ---------------------------
 
 # Server Ports
 
-PORT_FLASK_SERVER = 80          # port of Flask Server
+PORT_FLASK_SERVER = 8000          # port of Flask Server
 PORT_OPCUA = 5001               # port of OPCUA Server
 
 # ZMQ Ports
@@ -47,10 +57,12 @@ RTDE_FREQ = 500             # [1 - rtde_frequency]
 FLASK_FREQ = 50             # [1 - rtde_frequency]
 OPCUA_FREQ = 50             # [1 - rtde_frequency]
 
+
 # ------------------ Control Modes --------------------
 class ControlModes(Enum):
     FLASK = 0
     OPCUA = 1
+
 
 DEFAULT_CONTROL_MODE = ControlModes.FLASK.value
 
