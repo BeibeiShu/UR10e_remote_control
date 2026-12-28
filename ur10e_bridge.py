@@ -176,8 +176,6 @@ class UR10e:
         self.target_configurable_output_bits = [0] * 8
         self.target_tool_output_bits = [0] * 2
 
-        self._last_noise_print_time = 0.0
-
     async def get_actual_from_robot(self):
         try:
             self.current_joint = pu.round_array(pu.array_r2d(6, self.rtde_r.getActualQ()), 2)
@@ -213,7 +211,7 @@ class UR10e:
             async_progress = self.rtde_c.getAsyncOperationProgress()
         except Exception as e:
             print(f'Exception in getAsyncOperationProgress(): {e}')
-            async_progress = -1  # treat as "no async operation"
+            async_progress = -1 # treat as "no async operation"
 
         if async_progress >= 0:
             self.is_moving = True
