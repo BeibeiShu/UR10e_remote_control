@@ -341,7 +341,7 @@ class MiddlewareHandler:
                 self.local_ur10e.update_local_from_mw(message)  # message needs to be a dictionary
                 self.opcua_value_handler.update_opcua_from_local()
                 # no need to sleep as .recv_multipart() is awaited and it will block this function
-                print(f'update_package received, current_joint={message.get("current_joint")}')
+                # print(f'update_package received, current_joint={message.get("current_joint")}')
 
             elif topic == b"switchControl":
                 # update local control_mode value
