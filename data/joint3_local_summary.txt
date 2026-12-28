@@ -1,0 +1,6 @@
+Mode: local
+Joint: 3
+Planned tests: 500
+Completed tests: 500
+Total time: 506.37 seconds
+Total time: 8.44 minutes
