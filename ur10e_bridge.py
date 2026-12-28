@@ -176,6 +176,8 @@ class UR10e:
         self.target_configurable_output_bits = [0] * 8
         self.target_tool_output_bits = [0] * 2
 
+        self._last_noise_print_time = 0.0
+
     async def get_actual_from_robot(self):
         try:
             self.current_joint = pu.round_array(pu.array_r2d(6, self.rtde_r.getActualQ()), 2)
@@ -206,7 +208,14 @@ class UR10e:
         except Exception as e:
             print(f'Exception in get_actual_from_robot(): {e}')
 
-        if any(element != 0 for element in self.rtde_r.getActualQd()):
+        # --- is_moving detection ---
+        try:
+            async_progress = self.rtde_c.getAsyncOperationProgress()
+        except Exception as e:
+            print(f'Exception in getAsyncOperationProgress(): {e}')
+            async_progress = -1  # treat as "no async operation"
+
+        if async_progress >= 0:
             self.is_moving = True
         else:
             self.is_moving = False
@@ -300,11 +309,12 @@ class AsyncHandler:
         if self.local_ur10e.STOP == 0:
             # stop current movement before starting new one
             try:
-                if self.local_ur10e.is_moving:
-                    rtde_handler.rtde_c.stopJ(self.local_ur10e.joint_accel, asynchronous=False)
-
-                    while self.local_ur10e.is_moving:
-                        await asyncio.sleep(0.01)
+                # if self.local_ur10e.is_moving:
+                #     rtde_handler.rtde_c.stopJ(self.local_ur10e.joint_accel, asynchronous=False)
+                #     print("moving flag in moveX loop")
+                #
+                #     while self.local_ur10e.is_moving:
+                #         await asyncio.sleep(0.01)
 
                 if self.local_ur10e.move_type == 0:  # MoveL
                     target_tcp = pu.mm2m(pu.rpy2rv(self.local_ur10e.target_tcp))
@@ -337,6 +347,8 @@ class AsyncHandler:
                     print("Invalid move type for Stop command!")
             except Exception as e:
                 print(f"Exception while handling Stop command: {e}")
+                print("Trigger Protective Stop")
+                self.rtde_handler.rtde_c.triggerProtectiveStop()
 
             self.local_ur10e.reset_STOP_flag = 1  # resets stop bit after robot is stopped (gets sent to MW)
             while self.local_ur10e.STOP == 1:
@@ -380,7 +392,7 @@ class AsyncHandler:
                 message = json.loads(message_received.decode())
                 self.local_ur10e.update_local_dataset(message)
 
-                print(f"stop: {self.local_ur10e.STOP},"
+                print(f"receive message, stop: {self.local_ur10e.STOP},"
                       f"move_type: {self.local_ur10e.move_type}")
 
                 if topic == b"Move_Command":
