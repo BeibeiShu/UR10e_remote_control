@@ -1,0 +1,6 @@
+Mode: cloud
+Joint: 3
+Planned tests: 500
+Completed tests: 500
+Total time: 528.65 seconds
+Total time: 8.81 minutes
