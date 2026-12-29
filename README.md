@@ -40,10 +40,22 @@ Create a Python virtual environment:
 python3 -m venv .env
 ```
 
-Activate it:
+Activate it on Linux or WSL:
 
 ```bash
 source .env/bin/activate
+```
+
+Activate it on Windows Command Prompt:
+
+```bat
+.env\Scripts\activate
+```
+
+Activate it on Windows PowerShell:
+
+```powershell
+.env\Scripts\Activate.ps1
 ```
 
 When the environment is active, `(.env)` should appear in the terminal prompt. Packages will then be installed inside the virtual environment instead of globally.
@@ -55,9 +67,43 @@ python3 -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
+On Windows, use `python` instead of `python3` if necessary.
+
 ---
 
 ## Project Structure
+
+### `data/`
+
+Contains latency measurements and summary reports from Joint 3 control experiments.
+
+The experiments compare:
+
+- Local and cloud-based communication
+- A physical UR10e robot and URSim
+- Command and response latency in different deployment environments
+
+Files include:
+
+- `joint3_cloud_latency_ur10e.csv` — Cloud latency measurements using the physical UR10e
+- `joint3_cloud_latency_ursim.csv` — Cloud latency measurements using URSim
+- `joint3_local_latency_ur10e.csv` — Local-network latency measurements using the physical UR10e
+- `joint3_local_latency_ursim.csv` — Local-network latency measurements using URSim
+- `joint3_cloud_summary.txt` — Summary of the cloud URSim test
+- `joint3_cloud_summary_ur10e.txt` — Summary of the cloud UR10e test
+- `joint3_local_summary.txt` — Summary of the local URSim test
+- `joint3_local_summary_ur10e.txt` — Summary of the local UR10e test
+
+The CSV files contain recorded latency measurements, while the TXT files contain summarized test results.
+
+### `experiments/`
+
+Contains scripts for measuring and analyzing the communication latency of the robot-control system.
+
+- `full_loop_latency_test.py` — Runs a full-loop latency test for robot joint commands and records the results
+- `analyze_latency_results.py` — Analyzes the recorded latency data and generates summary statistics
+
+> **Warning:** The latency test may send motion commands to the robot. Verify the active control mode, joint limits, speed, acceleration, and workspace before running it on a physical UR10e.
 
 ### `static/`
 
@@ -231,10 +277,24 @@ A startup program can optionally be loaded when the Flask server starts.
 
 ## Running the Application
 
-Activate the virtual environment:
+Activate the virtual environment before starting the modules.
+
+On Linux or WSL:
 
 ```bash
 source .env/bin/activate
+```
+
+On Windows Command Prompt:
+
+```bat
+.env\Scripts\activate
+```
+
+On Windows PowerShell:
+
+```powershell
+.env\Scripts\Activate.ps1
 ```
 
 It is recommended to start the modules in the following order, using separate terminals.
@@ -280,6 +340,8 @@ After the Flask server starts, open the following address in a browser:
 ```text
 http://<flask-host-ip>:<flask-port>
 ```
+
+> On Windows, use `python` instead of `python3` in the commands above if necessary.
 
 ---
 
