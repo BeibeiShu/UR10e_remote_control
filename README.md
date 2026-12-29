@@ -1,109 +1,330 @@
-# UR10e_remote_control
+# UR10e Remote Control
 
-remote control application for UR10e robot with ZMQ communication between Flask server and robot controller using RTDE.
+Remote-control application for the Universal Robots UR10e robot.
 
-Attention: Remote Control needs to be enabled on robot controller for this software package to work!
+The application uses:
 
-## Getting started
-For the python script we use a virtual environment that contains all the necesarry dependencies as described by the requirements file.  
-Tested on Linux Mint, Ubuntu 22.04 and WSL.
+- **RTDE** for communication with the UR10e robot
+- **ZeroMQ (ZMQ)** for communication between system modules
+- **Flask** for the web-based control interface
+- **OPC UA** for external control and simulation integration
 
-To create and activate a virtual environment, you will need to run the following commands:  
-`$ python3 -m venv .env`
+> **Important:** Remote Control must be enabled on the UR10e controller for this software to work.
 
-To activate and use the virtual environment:  
-`source .env/bin/activate`
+> **Safety:** This application can command physical robot motion. Verify the robot's safety settings, joint limits, speed, acceleration, and workspace before operation. Always keep an emergency stop accessible.
 
-Notice the (.env)!    
-As long as this is active any package will be installed in this virtual environment, rather than globally. 
+---
 
-## Project structure
+## Requirements
 
-**\_\_pycache\_\_**: Contains precompiled python modules. Will be removed in future updates using gitignore.
+- Python 3
+- UR10e robot or URSim
+- Static IP addresses for all participating devices
+- Network access between all modules
+- Remote Control enabled on the robot controller
 
-**static**: Contains static images used for the website.
+Tested on:
 
+- Linux Mint
+- Ubuntu 22.04
+- Windows 10
+- Windows Subsystem for Linux (WSL)
 
-**templates**: Contains the website static templates:
-* *home.html*: Home page with HTML and CSS combined 
-* *JOINT_control.html*: the P2P operation website of the robot using joint space control 
-* *TCP_control.html*: the linear motion website of the robot using end effector space control
-* **videos**: contains the video feed containers for the camera feeds
-  
-**UR10e Programs**:
+---
 
-* **ur10e_bridge.py**: represents the bridge between UR10e robot and MiddleWare. It uses RTDE Receive, RTDE Control, RTDE IO and Dashboard Client APIs to receive current data and to send move commands to the robot. It also contains a ZMQ interface that is used to transmit data between it and MiddleWare. MW is always kept up to date with *RTDE_FREQ* (*config.py*)
+## Installation
 
-* **MWare.py**: MiddleWare module for async managment of FlaskHandler & OpcuaHandler to realize communication between those servers and the UR10e_bridge.py. It also handles the control switching function between Flask and Opcua with the appropriate logic for keeping everything up to date.
+Create a Python virtual environment:
 
-* **Flask_server.py**: website generation and user event handling stript. Forwards user inputs from the webpage to the **MiddleWare** in the form of target positions, can also control IO (when Control Mode is set to Flask). The robot's current positions and IO states are updated with a configurable frequency (*FLASK_FREQ* in *config.py*).
-
-* **opcua_server.py**: mirrors current robot state including IO. Also capable of sending target position to move the robot when the *control_mode* is set to *1* (OPCUA mode). Update frequency is configurable in *config.py* (*OPCUA_FREQ*). Can be used to simulate the robot in virtual space (eg. Visual Components) or to controll it with any module connected to the OPCUA interface.
-
-* **ur10e_object.py**: used to populate the OPCUA Server with UR10e object and all the relevant nodes, while also creating a python object with variables for all OPCUA nodes. Contains reference and current values for the UR10e joint variables, end effector displacement and orientation, movement speed, movement acceleration and digital I/O etc.
-
-* **config.py**: contains TCP/IP configuration values for the robot access, cammera link and cloud ports. It also contains data rate values for the rtde interface.
-
-* **project_utils.py**: unit conversion functions for other modules.
-
-* **requiremments.txt**: contains the python library requirements for the whole project (both for the cloud-based server and for the local bridge).
-
-## Running the program
-
-IP adresses of host machines need to be set to static!
-How-to:
-* Windows: https://kb.netgear.com/27476/How-do-I-set-a-static-IP-address-in-Windows
-* Linux: https://www.freecodecamp.org/news/setting-a-static-ip-in-ubuntu-linux-ip-address-tutorial/
-
-```diff
-# Configuration Instructions
-
-Proper setup of `config.py` is essential for seamless communication across the system components.
-Follow these guidelines to ensure correct configuration.
-
-## Mode Selection
-Set the operational environment:
-- `ONLINE_MODE`: `True` for cloud-hosted `Flask_server.py`; `False` for local network operation.
-
-## IP Addresses Setup
-Assign appropriate IP addresses to each component:
-- `IP_UR10e`: IP of UR10e robot or URSim.
-- `IP_BRIDGE`: IP of `ur10e_bridge.py` host.
-- `IP_MWARE`: IP of `Mware.py` host.
-- `IP_OPCUA`: IP of `opcua_server.py` host.
-- `IP_FLASK_LOCAL`: Local IP for `Flask_server.py` (if `ONLINE_MODE` is `False`).
-- `IP_FLASK_CLOUD`: Cloud machine's public IP (if `ONLINE_MODE` is `True`).
-
-## Port Configuration
-Define communication ports and verify firewall permissions:
-- Flask Server port
-- OPCUA Server port
-- ZMQ communication port
-
-## Update Frequency
-Set refresh rates for each component's data updates.
-
-## Control Mode
-Select the initial control module (`FLASK` or `OPCUA`) for robot move commands.
-
-## Robot Settings
-Specify the robot's "Home" position and joint limits for safety.
-
-## Network Cameras
-Include RTSP links for network cameras, supporting up to 3.
-
-## Optional Starter Program
-Option to load a starter program on Flask Server launch.
-
-Ensure all settings are verified for the system to function correctly.
-
-## Module Start Sequence
-Execute the following modules in any order:
-- `ur10e_bridge.py`
-- `MWare.py`
-- `opcua_server.py`
-- `Flask_server.py`
-
-Check terminal output for potential errors related to Ports or IP configurations.
-
+```bash
+python3 -m venv .env
 ```
+
+Activate it:
+
+```bash
+source .env/bin/activate
+```
+
+When the environment is active, `(.env)` should appear in the terminal prompt. Packages will then be installed inside the virtual environment instead of globally.
+
+Install the required dependencies:
+
+```bash
+python3 -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+---
+
+## Project Structure
+
+### `static/`
+
+Contains images and other static files used by the website.
+
+### `templates/`
+
+Contains the Flask HTML templates:
+
+- `home.html` — Main page
+- `JOINT_control.html` — Point-to-point control in joint space
+- `TCP_control.html` — Linear control in TCP/end-effector space
+- `videos/` — Containers for camera feeds
+
+### `ur10e_bridge.py`
+
+Connects directly to the UR10e using:
+
+- RTDE Receive
+- RTDE Control
+- RTDE IO
+- Dashboard Client
+
+It receives the current robot state, sends motion and I/O commands, and communicates with the Middleware through ZMQ. Its update frequency is configured by `RTDE_FREQ` in `config.py`.
+
+### `MWare.py`
+
+Asynchronous Middleware that manages communication between:
+
+- `ur10e_bridge.py`
+- `Flask_server.py`
+- `opcua_server.py`
+
+It synchronizes robot data and manages control switching between Flask and OPC UA.
+
+### `Flask_server.py`
+
+Provides the web interface and handles user input.
+
+It can:
+
+- Display the current robot state
+- Send target positions
+- Control digital I/O in Flask control mode
+- Display configured camera streams
+
+Its update frequency is configured by `FLASK_FREQ`.
+
+### `opcua_server.py`
+
+Provides an OPC UA interface that mirrors the robot state and digital I/O.
+
+When OPC UA control mode is active, connected OPC UA clients can send target positions. This interface can also be used with simulation software such as Visual Components.
+
+Its update frequency is configured by `OPCUA_FREQ`.
+
+### `ur10e_object.py`
+
+Creates the UR10e object and nodes used by the OPC UA server, including:
+
+- Joint positions
+- TCP position and orientation
+- Speed and acceleration
+- Digital I/O
+- Current and target values
+
+### `config.py`
+
+Contains the main application settings:
+
+- IP addresses and ports
+- Update frequencies
+- Initial control mode
+- Robot home position and joint limits
+- Camera stream URLs
+- Optional startup program
+
+### `project_utils.py`
+
+Contains shared utility and unit-conversion functions.
+
+### `requirements.txt`
+
+Contains the Python dependencies required by the project.
+
+---
+
+## Network Configuration
+
+All participating hosts should use static IP addresses.
+
+Setup instructions:
+
+- [Windows static IP setup](https://kb.netgear.com/27476/How-do-I-set-a-static-IP-address-in-Windows)
+- [Ubuntu/Linux static IP setup](https://www.freecodecamp.org/news/setting-a-static-ip-in-ubuntu-linux-ip-address-tutorial/)
+
+Before starting the application, verify that:
+
+- All configured IP addresses are correct and reachable
+- The required ports are not used by other applications
+- Firewall rules allow the configured connections
+- The robot and the bridge host can communicate
+- Remote Control is enabled on the robot controller
+
+---
+
+## Configuration
+
+Edit `config.py` before starting the application.
+
+### Operating Mode
+
+Set the deployment environment:
+
+- `ONLINE_MODE = True` — Flask is hosted on a cloud server
+- `ONLINE_MODE = False` — Flask runs on the local network
+
+### IP Addresses
+
+Configure the following addresses:
+
+- `IP_UR10e` — UR10e or URSim IP address
+- `IP_BRIDGE` — Host running `ur10e_bridge.py`
+- `IP_MWARE` — Host running `MWare.py`
+- `IP_OPCUA` — Host running `opcua_server.py`
+- `IP_FLASK_LOCAL` — Local Flask server address
+- `IP_FLASK_CLOUD` — Public cloud Flask server address
+
+### Ports
+
+Configure and allow the required ports for:
+
+- Flask
+- OPC UA
+- ZMQ communication
+- Camera streams, if applicable
+
+### Update Frequencies
+
+Configure the update rates:
+
+- `RTDE_FREQ`
+- `FLASK_FREQ`
+- `OPCUA_FREQ`
+
+### Control Mode
+
+Select the initial module allowed to send robot commands:
+
+- `FLASK`
+- `OPCUA`
+
+### Robot Settings
+
+Configure and verify:
+
+- Home position
+- Joint limits
+- Movement speed
+- Movement acceleration
+
+### Network Cameras
+
+Up to three RTSP camera links can be configured.
+
+### Optional Startup Program
+
+A startup program can optionally be loaded when the Flask server starts.
+
+---
+
+## Running the Application
+
+Activate the virtual environment:
+
+```bash
+source .env/bin/activate
+```
+
+It is recommended to start the modules in the following order, using separate terminals.
+
+### 1. UR10e Bridge
+
+```bash
+python3 ur10e_bridge.py
+```
+
+### 2. Middleware
+
+```bash
+python3 MWare.py
+```
+
+### 3. Flask Server
+
+```bash
+python3 Flask_server.py
+```
+
+### 4. OPC UA Server
+
+```bash
+python3 opcua_server.py
+```
+
+The recommended startup order is:
+
+```text
+UR10e Bridge → Middleware → Flask Server → OPC UA Server
+```
+
+Other startup orders may also work because some modules can reconnect after the required services become available. However, the order above is recommended.
+
+If a module does not connect correctly, restart the affected service after all modules have been started.
+
+Check each terminal for IP, port, ZMQ, RTDE, or connection errors.
+
+After the Flask server starts, open the following address in a browser:
+
+```text
+http://<flask-host-ip>:<flask-port>
+```
+
+---
+
+## Control Modes
+
+### Flask Mode
+
+When Flask control mode is active:
+
+- The web interface can send robot motion commands
+- The web interface can control digital I/O
+- OPC UA continues to display the robot state
+
+### OPC UA Mode
+
+When OPC UA control mode is active:
+
+- OPC UA clients can send target positions
+- Flask continues to display the current robot state
+- External applications can control or simulate the robot
+
+Always verify the active control mode before sending commands.
+
+---
+
+## Troubleshooting
+
+If the system does not work correctly, check:
+
+1. Remote Control is enabled on the robot.
+2. The robot is powered on and not in an emergency or protective stop.
+3. The IP addresses in `config.py` are correct.
+4. All required ports are open and not already in use.
+5. The selected control mode matches the command source.
+6. All four modules are running.
+7. The terminals do not show ZMQ, RTDE, Flask, or OPC UA errors.
+
+If a module was started before its required connection was available, restart that module after all services are running.
+
+---
+
+## Security and Safety
+
+This software is not a safety-rated control system.
+
+Do not expose Flask, OPC UA, ZMQ, RTDE, or camera endpoints directly to the public internet without proper authentication, encryption, firewall rules, and network isolation.
+
+The user is responsible for validating all robot commands and complying with applicable robot and workplace safety requirements.
